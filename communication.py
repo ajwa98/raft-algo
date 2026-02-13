@@ -229,17 +229,15 @@ class ClientResponseMessage(RaftMessage):
 def send_message(
     host: str, port: int, message: RaftMessage, timeout: float = 5
 ) -> Optional[RaftMessage]:
-    """Send a Raft message and get response"""
+    """Send a Raft message and get response."""
     try:
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         sock.settimeout(timeout)
         sock.connect((host, port))
 
-        # Send message
         msg_json = json.dumps(message.to_dict()).encode() + b"\n"
         sock.sendall(msg_json)
 
-        # Receive response
         response_data = b""
         while True:
             try:
@@ -247,7 +245,6 @@ def send_message(
                 if not chunk:
                     break
                 response_data += chunk
-                # Try to parse as complete JSON message
                 if response_data.endswith(b"\n"):
                     break
             except socket.timeout:
@@ -258,8 +255,20 @@ def send_message(
         if response_data:
             response_json = response_data.decode().strip()
             response_dict = json.loads(response_json)
-            return RaftMessage.from_dict(response_dict)
+            response = RaftMessage.from_dict(response_dict)
+            return response
+        else:
+            print(f"DEBUG: No response data from {host}:{port}")
+            return None
+    except ConnectionRefusedError as e:
+        print(f"DEBUG: Connection refused to {host}:{port}")
+        return None
+    except (socket.timeout, socket.error) as e:
+        print(f"DEBUG: Socket error to {host}:{port}: {type(e).__name__}")
+        return None
+    except json.JSONDecodeError as e:
+        print(f"DEBUG: JSON decode error from {host}:{port}: {e}")
+        return None
     except Exception as e:
-        logger.debug(f"Failed to send message to {host}:{port}: {e}")
-
-    return None
+        print(f"DEBUG: Failed to send message to {host}:{port}: {type(e).__name__}: {e}")
+        return None

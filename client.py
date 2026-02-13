@@ -38,7 +38,10 @@ class RaftClient:
                     self.current_leader = result["leader_id"]
                     host, port = self.nodes[self.current_leader]
                     return self._send_to_node(host, port, operation, key, value)
+            else:
+                pass
 
+        print(f"DEBUG: All nodes returned None for {operation}")
         return None
 
     def _send_to_node(
@@ -58,8 +61,12 @@ class RaftClient:
                     "leader_id": response.leader_id,
                     "error": response.error,
                 }
+            elif response is None:
+                pass
+            else:
+                print(f"Unexpected response type: {type(response)}")
         except Exception as e:
-            print(f"Error connecting to {host}:{port}: {e}")
+            print(f"Exception connecting to {host}:{port}: {type(e).__name__}: {e}")
 
         return None
 

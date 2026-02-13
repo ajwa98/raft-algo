@@ -75,6 +75,13 @@ class RaftNode:
         self.node_id = node_id
         self.host, self.port = NODES[node_id]
 
+        # Get logger for this node (initialize early - needed by _recover_data)
+        self.logger = logging.getLogger(f"Node-{node_id}")
+        self.logger = logging.LoggerAdapter(
+            logging.getLogger(),
+            {"node_id": node_id}
+        )
+
         # Raft state (all nodes)
         self.current_term = 0
         self.voted_for: Optional[int] = None
@@ -102,13 +109,6 @@ class RaftNode:
         self.server_thread = None
         self.election_thread = None
         self.heartbeat_thread = None
-
-        # Get logger for this node
-        self.logger = logging.getLogger(f"Node-{node_id}")
-        self.logger = logging.LoggerAdapter(
-            logging.getLogger(),
-            {"node_id": node_id}
-        )
 
     def _recover_data(self) -> Dict[str, Any]:
         """Recover data from Write-Ahead Log on startup"""

@@ -132,6 +132,44 @@ status
 
 Note: Python with JSON serialization. Production systems (C++/Rust with binary) are 10-100x faster.
 
+## Known Issues & Fixes
+
+### Issue: Nodes 2 and 3 Crash During Startup
+
+**Problem:**
+Nodes 2 and 3 were crashing immediately on startup with:
+```
+AttributeError: 'RaftNode' object has no attribute 'logger'
+```
+
+This prevented the cluster from functioning—only node 1 would start successfully, causing all client requests to fail with "Unknown error".
+
+**Root Cause:**
+In `node.py`, the `_recover_data()` method attempted to use `self.logger` for logging, but the logger was initialized **after** `_recover_data()` was called in `__init__`. This ordering dependency caused the crash:
+
+```python
+# WRONG ORDER:
+self.data = self._recover_data()  # Tries to use self.logger here
+# ... later ...
+self.logger = logging.LoggerAdapter(...)  # Logger initialized too late
+```
+
+**Solution:**
+Moved logger initialization to the **beginning** of `__init__`, before any method that uses it:
+
+```python
+# CORRECT ORDER:
+self.logger = logging.LoggerAdapter(...)  # Initialize first
+# ... other initialization ...
+self.data = self._recover_data()  # Now safe to use self.logger
+```
+
+**Impact:**
+- All 3 nodes now start successfully
+- Cluster leader election works correctly
+- Client operations (SET/GET) succeed
+- Failover and recovery function properly
+
 ## Limitations
 
 - Writes not guaranteed replicated to majority before responding

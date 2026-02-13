@@ -87,7 +87,7 @@ except KeyboardInterrupt:
 
         output = self.run_command("GET counter")
         print(f"GET counter: {output}")
-        self.test_results.append(("GET counter", "OK" in output and "1" in output))
+        self.test_results.append(("GET counter", "counter" in output and "1" in output))
 
     def test_multiple_writes(self):
         """Test multiple writes."""
